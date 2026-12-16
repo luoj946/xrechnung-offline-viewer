@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InvoiceVault EU Free — Kostenloser Offline XRechnung &amp; ZUGFeRD Viewer + CSV (DSGVO)</title>
+  <meta name="description" content="Kostenloser 100% lokaler XRechnung (.xml) &amp; ZUGFeRD / Factur-X PDF Viewer im Browser. Ohne Cloud-Upload, DSGVO-konform, Vorschau, Duplikatprüfung &amp; Excel/EÜR CSV Export für bis zu 3 Belege." />
+  <meta property="og:title" content="InvoiceVault EU Free — 100% Offline XRechnung &amp; ZUGFeRD Viewer" />
+  <meta property="og:description" content="E-Rechnungen (.xml &amp; ZUGFeRD-PDF) sofort lokal im Browser lesen, prüfen &amp; als Excel-CSV exportieren — 0 Server-Uploads." />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #0284c7;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --credit: #a855f7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 16px;
+    }
+    .container { max-width: 1460px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+    .badge {
+      font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+      background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .badge-eu {
+      background: rgba(56, 189, 248, 0.15); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .subtitle { color: var(--muted); font-size: 13px; margin-top: 4px; width: 100%; }
+    .lang-toggle { display: flex; gap: 6px; }
+    .lang-btn {
+      background: var(--card); color: var(--muted); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600;
+    }
+    .lang-btn.active { background: var(--accent-2); color: #fff; border-color: var(--accent); }
+
+    .dropzone {
+      border: 2px dashed var(--border); border-radius: 14px; background: var(--card);
+      padding: 28px 20px; text-align: center; cursor: pointer; transition: 0.15s;
+      margin-bottom: 16px;
+    }
+    .dropzone.dragover { border-color: var(--accent); background: rgba(56, 189, 248, 0.08); }
+    .dropzone strong { font-size: 15px; display: block; margin-bottom: 4px; }
+    .dropzone span { color: var(--muted); font-size: 12.5px; }
+
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 16px; margin-bottom: 16px;
+    }
+    .control-group { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    label { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    input[type="text"], select {
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 7px; padding: 6px 10px; font-size: 12.5px;
+    }
+    input[type="checkbox"] { width: 14px; height: 14px; accent-color: var(--accent); cursor: pointer; }
+    .btn {
+      border: none; border-radius: 8px; padding: 8px 14px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; transition: 0.15s; color: #fff; background: var(--accent-2);
+    }
+    .btn:hover:not(:disabled) { filter: brightness(1.12); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-secondary { background: #334155; }
+    .btn-datev { background: #0f766e; }
+    .btn-danger { background: #991b1b; }
+
+    .stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px; margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+    }
+    .stat-label { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-val { font-size: 20px; font-weight: 700; margin-top: 4px; word-break: break-word; }
+    .stat-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    .table-wrap {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      overflow-x: auto; margin-bottom: 16px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { background: var(--card-2); color: var(--muted); font-weight: 600; font-size: 11.5px; white-space: nowrap; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+    tr.row-dup td { background: rgba(239, 68, 68, 0.08); }
+    tr.row-check td { background: rgba(245, 158, 11, 0.07); }
+    .inline-edit {
+      width: 100%; min-width: 88px; background: transparent; color: var(--text);
+      border: 1px solid transparent; border-radius: 5px; padding: 3px 5px; font-size: 12px;
+    }
+    .inline-edit:hover, .inline-edit:focus {
+      background: var(--card-2); border-color: var(--border); outline: none;
+    }
+    .inline-edit.invalid { border-color: var(--danger); background: rgba(239, 68, 68, 0.12); }
+    .inline-edit.vendor-col { min-width: 175px; }
+    .inline-edit.inv-col { min-width: 108px; }
+    .inline-edit.num-col { text-align: right; min-width: 68px; }
+    .fn-col { max-width: 210px; overflow-wrap: anywhere; word-break: break-word; }
+    .pill {
+      display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      white-space: nowrap;
+    }
+    .pill-ok { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
+    .pill-dup { background: rgba(239, 68, 68, 0.22); color: #f87171; }
+    .pill-check { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .pill-credit { background: rgba(168, 85, 247, 0.22); color: #c084fc; }
+    .pill-fmt { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; }
+    .action-btn {
+      background: #334155; color: var(--text); border: none; border-radius: 6px;
+      padding: 4px 8px; font-size: 11.5px; cursor: pointer; margin-right: 4px;
+    }
+    .action-btn:hover { background: #475569; }
+    .action-btn.del { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; }
+
+    /* Preview Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78);
+      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      max-width: 860px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 22px;
+    }
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;
+      border-bottom: 1px solid var(--border); padding-bottom: 10px;
+    }
+    .modal-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px; margin-bottom: 16px;
+    }
+    .info-box {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+      font-size: 12.5px;
+    }
+    .info-box h4 { margin: 0 0 6px 0; font-size: 11.5px; color: var(--muted); text-transform: uppercase; }
+    .badge-free {
+      background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+    .pro-cta-top {
+      display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+      background: linear-gradient(135deg, #2563eb, #0284c7); color: #fff;
+      font-size: 12px; font-weight: 700; padding: 7px 13px; border-radius: 8px;
+      white-space: nowrap; transition: filter 0.15s;
+    }
+    .pro-cta-top:hover { filter: brightness(1.12); }
+    .demo-btn {
+      margin-top: 12px; background: rgba(56, 189, 248, 0.14); color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 8px;
+      padding: 7px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .demo-btn:hover { background: rgba(56, 189, 248, 0.24); }
+    .pro-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      background: linear-gradient(90deg, rgba(37, 99, 235, 0.18), rgba(14, 165, 233, 0.14));
+      border: 1px solid rgba(56, 189, 248, 0.48); border-radius: 12px;
+      padding: 13px 16px; margin-bottom: 16px;
+    }
+    .pro-banner.show { display: flex; }
+    .pro-tag {
+      font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 4px;
+      background: rgba(251, 191, 36, 0.22); color: #fde68a; margin-left: 5px; vertical-align: middle;
+    }
+    .compare-table { width: 100%; border-collapse: collapse; margin: 12px 0 16px; font-size: 12.5px; }
+    .compare-table th, .compare-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    .compare-table th { color: var(--muted); background: var(--card-2); }
+    .disclaimer {
+      font-size: 11.5px; color: var(--muted); text-align: center; margin-top: 12px;
+      padding: 10px; border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>InvoiceVault EU <span style="font-size:14px;font-weight:600;color:#7dd3fc">Free</span></h1>
+        <span class="badge" data-i18n="badgeOffline">100% Lokal im Browser · 0 Uploads</span>
+        <span class="badge badge-free" data-i18n="badgeFreeLimit">Kostenlos bis 3 Belege</span>
+        <span class="badge badge-eu">XRechnung · ZUGFeRD · Factur-X</span>
+        <div class="subtitle" data-i18n="subtitle">
+          Kostenloser Offline-Viewer &amp; Prüfer für deutsche &amp; EU E-Rechnungen (.xml &amp; ZUGFeRD-PDF) — sofort lesbare Vorschau, Duplikatprüfung &amp; Excel/EÜR CSV ohne Server-Upload.
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <a class="pro-cta-top" id="topProLink" href="https://luojster.gumroad.com/l/invoicevault-eu" target="_blank" rel="noopener" data-i18n="topProCta">Pro: Unbegrenzt + DATEV + ZIP (€24 einmalig) →</a>
+        <div class="lang-toggle">
+          <button class="lang-btn active" id="btnLangDe" type="button">DE</button>
+          <button class="lang-btn" id="btnLangEn" type="button">EN</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="dropzone" id="dropzone">
+      <strong data-i18n="dropTitle">Bis zu 3 E-Rechnungen (.xml, ZUGFeRD/Factur-X .pdf) kostenlos prüfen — hierher ziehen oder klicken</strong>
+      <span data-i18n="dropSub">100 % lokal im Browser (funktioniert sogar im Flugmodus — im Netzwerk-Tab prüfbar). Unterstützt EN 16931 UBL 2.1, CII XML &amp; ZUGFeRD-PDFs.</span>
+      <div>
+        <button class="demo-btn" id="btnLoadDemo" type="button" data-i18n="btnDemo">▶ 2 Beispiel-XRechnungen laden (1-Klick-Demo)</button>
+      </div>
+      <input type="file" id="fileInput" multiple accept=".xml,.pdf,application/xml,text/xml,application/pdf" style="display:none" />
+    </div>
+
+    <div class="pro-banner" id="proLimitBanner">
+      <div>
+        <strong id="proBannerTitle" style="color:#f8fafc;font-size:13.5px"></strong>
+        <div id="proBannerSub" style="color:#cbd5e1;font-size:12px;margin-top:2px"></div>
+      </div>
+      <a class="pro-cta-top" href="https://luojster.gumroad.com/l/invoicevault-eu" target="_blank" rel="noopener" data-i18n="bannerProBtn">InvoiceVault EU Pro freischalten (€24 einmalig) →</a>
+    </div>
+
+    <div class="controls">
+      <div class="control-group">
+        <label>
+          <span data-i18n="patternLabel">Dateiname:</span>
+          <input type="text" id="patternInput" value="{date}_{vendor}_{gross}_{inv}" style="width:230px" />
+        </label>
+        <label>
+          <span data-i18n="csvDelimLabel">CSV-Trennzeichen:</span>
+          <select id="csvDelim">
+            <option value=";" selected>; (DE Excel)</option>
+            <option value=",">, (US/Intl)</option>
+          </select>
+        </label>
+        <label>
+          <input type="checkbox" id="excludeDups" />
+          <span data-i18n="excludeDups">Duplikate beim Export ausschließen</span>
+        </label>
+      </div>
+      <div class="control-group">
+        <button class="btn" id="btnCsv" type="button" disabled data-i18n="btnCsv">Excel / EÜR CSV (Gratis)</button>
+        <button class="btn btn-datev" id="btnDatev" type="button" disabled><span data-i18n="btnDatev">DATEV-Vorlage CSV</span><span class="pro-tag">PRO</span></button>
+        <button class="btn btn-secondary" id="btnZip" type="button" disabled><span data-i18n="btnZip">Umbenannte ZIP</span><span class="pro-tag">PRO</span></button>
+        <button class="btn btn-danger" id="btnClear" type="button" disabled data-i18n="btnClear">Leeren</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-label" data-i18n="statFiles">Dateien geladen</div>
+        <div class="stat-val" id="statCount">0</div>
+        <div class="stat-sub" id="statFmtBreakdown">0 XML · 0 ZUGFeRD · 0 PDF</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label" data-i18n="statDups">Duplikat-Warnungen</div>
+        <div class="stat-val" id="statDupsVal">0</div>
+        <div class="stat-sub" id="statDupsSub">0 Gruppen</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label" data-i18n="statNet">Summe Netto (Alle)</div>
+        <div class="stat-val" id="statNetVal">€0,00</div>
+        <div class="stat-sub" id="statVatSub">MwSt: €0,00</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label" data-i18n="statGross">Summe Brutto (Alle)</div>
+        <div class="stat-val" id="statGrossVal">€0,00</div>
+        <div class="stat-sub" id="statUniqueSub">Ohne Duplikate: €0,00</div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-i18n="colStatus">Status</th>
+            <th data-i18n="colFmt">Format</th>
+            <th data-i18n="colDate">Datum</th>
+            <th data-i18n="colVendor">Lieferant</th>
+            <th data-i18n="colInv">Rechnungsnr.</th>
+            <th data-i18n="colNet">Netto</th>
+            <th data-i18n="colVat">MwSt</th>
+            <th data-i18n="colGross">Brutto</th>
+            <th data-i18n="colFilename">Ziel-Dateiname</th>
+            <th data-i18n="colActions">Aktion</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="disclaimer" data-i18n="disclaimer">
+      Hinweis: Alle Dateien bleiben zu 100 % lokal im Arbeitsspeicher Ihres Browsers (keine Server-Uploads). Originaldateien bleiben im ZIP unverändert. Dieses Tool dient der lokalen Massen-Auswertung, Vorschau und Umbenennung und ersetzt kein GoBD-zertifiziertes Revisionsarchiv.
+    </div>
+  </div>
+
+  <!-- Human-Readable E-Invoice Preview Modal -->
+  <div class="modal-backdrop" id="previewModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="modalTitle" style="margin:0;font-size:17px;">Rechnungsvorschau</h2>
+        <button class="action-btn" id="btnCloseModal" type="button">✕</button>
+      </div>
+      <div class="modal-grid" id="modalMeta"></div>
+      <div class="table-wrap" style="margin-bottom:0">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th data-i18n="colItemDesc">Position / Beschreibung</th>
+              <th data-i18n="colItemQty">Menge</th>
+              <th data-i18n="colItemPrice">Einzelpreis</th>
+              <th data-i18n="colItemTotal">Gesamt</th>
+            </tr>
+          </thead>
+          <tbody id="modalLines"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pro Unlock Modal -->
+  <div class="modal-backdrop" id="proModal">
+    <div class="modal" style="max-width:620px">
+      <div class="modal-head">
+        <h2 id="proModalTitle" style="margin:0;font-size:17px;">InvoiceVault EU Pro — Offline-Vollversion (€24 einmalig)</h2>
+        <button class="action-btn" id="btnCloseProModal" type="button">✕</button>
+      </div>
+      <div id="proModalDesc" style="font-size:13px;color:#cbd5e1;margin-bottom:10px"></div>
+      <table class="compare-table">
+        <thead>
+          <tr><th data-i18n="cmpFeat">Funktion</th><th>Free (Online)</th><th>Pro (€24 einmalig, kein Abo)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td data-i18n="cmpLimit">Belege pro Stapel</td><td data-i18n="cmpFree3">Bis 3 Dateien</td><td style="color:#4ade80;font-weight:700" data-i18n="cmpUnlim">Unbegrenzt (100+ in &lt;1 Sek.)</td></tr>
+          <tr><td data-i18n="cmpView">XRechnung / ZUGFeRD Vorschau &amp; Duplikate</td><td>✓</td><td style="color:#4ade80;font-weight:700">✓</td></tr>
+          <tr><td data-i18n="cmpCsv">Excel / EÜR CSV Export (;)</td><td>✓</td><td style="color:#4ade80;font-weight:700">✓</td></tr>
+          <tr><td data-i18n="cmpDatev">DATEV-Vorlage CSV (S/H, Fehlerfilter)</td><td>—</td><td style="color:#4ade80;font-weight:700">✓</td></tr>
+          <tr><td data-i18n="cmpZip">Umbenanntes Original-ZIP (bytegenau)</td><td>—</td><td style="color:#4ade80;font-weight:700">✓</td></tr>
+          <tr><td data-i18n="cmpOffline">Lokale Offline-ZIP-Datei für Windows &amp; Mac</td><td>—</td><td style="color:#4ade80;font-weight:700">✓</td></tr>
+        </tbody>
+      </table>
+      <div style="display:flex;justify-content:flex-end;gap:10px;align-items:center;flex-wrap:wrap">
+        <button class="action-btn" id="btnCancelPro" type="button" style="padding:8px 14px" data-i18n="proLater">Weiter kostenlos testen</button>
+        <a class="pro-cta-top" style="padding:10px 18px;font-size:13px" href="https://luojster.gumroad.com/l/invoicevault-eu" target="_blank" rel="noopener" data-i18n="proGetNow">InvoiceVault EU Pro auf Gumroad holen (€24) →</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="./vendor/pdf.min.js"></script>
+  <script src="./vendor/jszip.min.js"></script>
+  <script>
+    (() => {
+      'use strict';
+
+      if (typeof pdfjsLib !== 'undefined') {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.js';
+      }
+
+      const I18N = {
+        de: {
+          badgeOffline: '100% Offline · DSGVO / GDPR Lokal',
+          subtitle: 'Massenverarbeitung für E-Rechnungen (.xml & .pdf) lokal im Browser — Vorschau, Duplikatprüfung, Excel/DATEV CSV & Umbenennen ohne Cloud-Upload.',
+          dropTitle: 'E-Rechnungen (.xml, ZUGFeRD/Factur-X .pdf) hierher ziehen oder klicken',
+          dropSub: 'Unterstützt EN 16931 (UBL 2.1 & CII XML) sowie ZUGFeRD/Factur-X Hybrid-PDFs. Funktioniert auch im Flugmodus.',
+          patternLabel: 'Dateiname:',
+          csvDelimLabel: 'CSV-Trennzeichen:',
+          excludeDups: 'Duplikate beim Export ausschließen',
+          btnCsv: 'Excel / EÜR CSV (Gratis)',
+          btnDatev: 'DATEV-Vorlage CSV',
+          btnZip: 'Umbenannte ZIP',
+          btnClear: 'Leeren',
+          statFiles: 'Dateien geladen',
+          statDups: 'Duplikat-Warnungen',
+          statNet: 'Summe Netto (Alle)',
+          statGross: 'Summe Brutto (Alle)',
+          colStatus: 'Status',
+          colFmt: 'Format',
+          colDate: 'Datum',
+          colVendor: 'Lieferant',
+          colInv: 'Rechnungsnr.',
+          colNet: 'Netto',
+          colVat: 'MwSt',
+          colGross: 'Brutto',
+          colFilename: 'Ziel-Dateiname',
+          colActions: 'Aktion',
+          colItemDesc: 'Position / Beschreibung',
+          colItemQty: 'Menge',
+          colItemPrice: 'Einzelpreis',
+          colItemTotal: 'Gesamt',
+          btnView: 'Vorschau',
+          btnDel: 'Löschen',
+          groups: 'Gruppen',
+          vatPrefix: 'MwSt: ',
+          uniquePrefix: 'Ohne Duplikate: ',
+          disclaimer: 'Hinweis: Alle Dateien bleiben zu 100 % lokal im Arbeitsspeicher Ihres Browsers (keine Server-Uploads). Originaldateien bleiben im ZIP unverändert. Dieses Tool dient der lokalen Massen-Auswertung, Vorschau und Umbenennung und ersetzt kein GoBD-zertifiziertes Revisionsarchiv.',
+          badgeFreeLimit: 'Kostenlos bis 3 Belege',
+          topProCta: 'Pro: Unbegrenzt + DATEV + ZIP (€24 einmalig) →',
+          btnDemo: '▶ 2 Beispiel-XRechnungen laden (1-Klick-Demo)',
+          bannerProBtn: 'InvoiceVault EU Pro freischalten (€24 einmalig) →',
+          cmpFeat: 'Funktion',
+          cmpLimit: 'Belege pro Stapel',
+          cmpFree3: 'Bis 3 Dateien',
+          cmpUnlim: 'Unbegrenzt (100+ in <1 Sek.)',
+          cmpView: 'XRechnung / ZUGFeRD Vorschau & Duplikate',
+          cmpCsv: 'Excel / EÜR CSV Export (;)',
+          cmpDatev: 'DATEV-Vorlage CSV (S/H, Fehlerfilter)',
+          cmpZip: 'Umbenanntes Original-ZIP (bytegenau)',
+          cmpOffline: 'Lokale Offline-ZIP-Datei für Windows & Mac',
+          proLater: 'Weiter kostenlos testen',
+          proGetNow: 'InvoiceVault EU Pro auf Gumroad holen (€24) →'
+        },
+        en: {
+          badgeOffline: '100% Offline · GDPR Local-Only',
+          subtitle: 'Batch-process EU E-Invoices (.xml & .pdf) locally in your browser — human-readable preview, duplicate check, Excel/DATEV CSV & renamed ZIP with zero cloud uploads.',
+          dropTitle: 'Drop EU E-Invoices (.xml, ZUGFeRD/Factur-X .pdf) here or click to select',
+          dropSub: 'Supports EN 16931 (UBL 2.1 & CII XML) plus ZUGFeRD/Factur-X hybrid PDFs. Works with Wi-Fi turned off.',
+          patternLabel: 'Filename:',
+          csvDelimLabel: 'CSV Delimiter:',
+          excludeDups: 'Exclude duplicates on export',
+          btnCsv: 'Excel / EÜR CSV (Free)',
+          btnDatev: 'DATEV-Ready CSV',
+          btnZip: 'Renamed ZIP',
+          btnClear: 'Clear',
+          statFiles: 'Files Loaded',
+          statDups: 'Duplicate Alerts',
+          statNet: 'Total Net (All)',
+          statGross: 'Total Gross (All)',
+          colStatus: 'Status',
+          colFmt: 'Format',
+          colDate: 'Date',
+          colVendor: 'Vendor',
+          colInv: 'Invoice #',
+          colNet: 'Net',
+          colVat: 'VAT',
+          colGross: 'Gross',
+          colFilename: 'Final Filename',
+          colActions: 'Actions',
+          colItemDesc: 'Line Item / Description',
+          colItemQty: 'Qty',
+          colItemPrice: 'Unit Price',
+          colItemTotal: 'Line Total',
+          btnView: 'Preview',
+          btnDel: 'Delete',
+          groups: 'groups',
+          vatPrefix: 'VAT: ',
+          uniquePrefix: 'Unique Gross: ',
+          disclaimer: 'Note: All files stay 100% locally inside your browser memory (zero cloud uploads). Original files in ZIP exports remain byte-for-byte unmodified. This utility assists with local batch extraction, preview, and renaming and does not replace a certified GoBD archive.',
+          badgeFreeLimit: 'Free up to 3 invoices',
+          topProCta: 'Pro: Unlimited + DATEV + ZIP (€24 one-time) →',
+          btnDemo: '▶ Load 2 Sample XRechnung Invoices (1-Click Demo)',
+          bannerProBtn: 'Unlock InvoiceVault EU Pro (€24 one-time) →',
+          cmpFeat: 'Feature',
+          cmpLimit: 'Invoices per batch',
+          cmpFree3: 'Up to 3 files',
+          cmpUnlim: 'Unlimited (100+ in <1s)',
+          cmpView: 'XRechnung / ZUGFeRD Preview & Duplicates',
+          cmpCsv: 'Excel / EÜR CSV Export (; / ,)',
+          cmpDatev: 'DATEV-Ready CSV (S/H, Error Filtering)',
+          cmpZip: 'Renamed Original ZIP (Byte-Exact)',
+          cmpOffline: 'Standalone Offline Bundle (Win & Mac)',
+          proLater: 'Keep testing Free version',
+          proGetNow: 'Get InvoiceVault EU Pro on Gumroad (€24) →'
+        }
+      };
+
+      let lang = 'de';
+      let records = [];
+      let nextId = 1;
+
+      const CURRENCY_SYM = { EUR: '€', USD: '$', GBP: '£', CHF: 'CHF ', JPY: '¥', CNY: '¥', PLN: 'zł ' };
+
+      function setLang(newLang) {
+        lang = newLang;
+        document.documentElement.lang = newLang;
+        document.getElementById('btnLangDe').classList.toggle('active', newLang === 'de');
+        document.getElementById('btnLangEn').classList.toggle('active', newLang === 'en');
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          const key = el.getAttribute('data-i18n');
+          if (I18N[lang][key]) el.textContent = I18N[lang][key];
+        });
+        render();
+      }
+
+      document.getElementById('btnLangDe').addEventListener('click', () => setLang('de'));
+      document.getElementById('btnLangEn').addEventListener('click', () => setLang('en'));
+
+      // Namespace-agnostic XML helpers
+      function localName(el) {
+        return el && el.localName ? el.localName : (el && el.nodeName ? el.nodeName.replace(/^.*:/, '') : '');
+      }
+
+      function findFirst(root, pathParts) {
+        if (!root) return null;
+        const [head, ...rest] = pathParts;
+        const children = root.children || [];
+        for (let i = 0; i < children.length; i++) {
+          if (localName(children[i]) === head) {
+            if (rest.length === 0) return children[i];
+            const found = findFirst(children[i], rest);
+            if (found) return found;
+          }
+        }
+        return null;
+      }
+
+      function findAll(root, tag) {
+        const out = [];
+        if (!root) return out;
+        const all = root.getElementsByTagName('*');
+        for (let i = 0; i < all.length; i++) {
+          if (localName(all[i]) === tag) out.push(all[i]);
+        }
+        return out;
+      }
+
+      function textOf(el) {
+        return el ? (el.textContent || '').trim() : '';
+      }
+
+      function normalizeDate(raw) {
+        if (!raw) return 'UnknownDate';
+        const s = raw.trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+        if (/^\d{8}$/.test(s)) return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
+        const m = s.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+        if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+        return s;
+      }
+
+      function isValidIsoDate(s) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+        const [y, m, d] = s.split('-').map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d));
+        return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+      }
+
+      function localDateStamp() {
+        const d = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      }
+
+      function parseNumStrict(raw) {
+        if (raw === null || raw === undefined) return { ok: false, val: 0 };
+        const s = String(raw).trim().replace(/[€$£¥\s]/g, '');
+        if (!s) return { ok: false, val: 0 };
+        let norm = s;
+        if (/^-?\d{1,3}(\.\d{3})+(,\d{1,4})?$/.test(s)) {
+          norm = s.replace(/\./g, '').replace(',', '.');
+        } else if (/^-?\d{1,3}(,\d{3})+(\.\d{1,4})?$/.test(s)) {
+          norm = s.replace(/,/g, '');
+        } else if (/^-?\d+(,\d{1,4})$/.test(s)) {
+          norm = s.replace(',', '.');
+        } else if (!/^-?\d+(\.\d{1,4})?$/.test(s)) {
+          return { ok: false, val: 0 };
+        }
+        const n = parseFloat(norm);
+        return Number.isFinite(n) ? { ok: true, val: n } : { ok: false, val: 0 };
+      }
+
+      function parseNum(raw) {
+        const r = parseNumStrict(raw);
+        return r.ok ? r.val : 0;
+      }
+
+      function recomputeStatus(r) {
+        if (['INVALID XML', 'UNSUPPORTED XML', 'NO XML IN PDF', 'INVALID EMBEDDED XML', 'CORRUPT PDF', 'ENCRYPTED PDF'].includes(r.baseError)) {
+          r.status = r.baseError;
+          return;
+        }
+        if (r.invalidFields && Object.values(r.invalidFields).some(Boolean)) {
+          r.status = 'CHECK';
+          return;
+        }
+        if (!isValidIsoDate(r.date) || !r.invNum || r.invNum === 'NoInvNum') {
+          r.status = 'CHECK';
+          return;
+        }
+        r.status = (r.isCredit || r.gross < 0) ? 'CREDIT NOTE' : 'OK';
+      }
+
+      function parseEN16931Xml(xmlString, sourceKind) {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(xmlString, 'application/xml');
+        if (doc.getElementsByTagName('parsererror').length > 0) {
+          return { error: 'INVALID XML' };
+        }
+        const root = doc.documentElement;
+        const rootTag = localName(root);
+
+        // 1. UBL 2.1 (Invoice or CreditNote)
+        if (rootTag === 'Invoice' || rootTag === 'CreditNote') {
+          const isCredit = rootTag === 'CreditNote' || textOf(findFirst(root, ['InvoiceTypeCode'])) === '381';
+          const sign = isCredit ? -1 : 1;
+          const invNum = textOf(findFirst(root, ['ID'])) || 'NoInvNum';
+          const issueDate = normalizeDate(textOf(findFirst(root, ['IssueDate'])));
+          const dueDate = normalizeDate(textOf(findFirst(root, ['DueDate'])));
+          const currency = textOf(findFirst(root, ['DocumentCurrencyCode'])) || 'EUR';
+
+          const supplierParty = findFirst(root, ['AccountingSupplierParty', 'Party']);
+          const vendor =
+            textOf(findFirst(supplierParty, ['PartyLegalEntity', 'RegistrationName'])) ||
+            textOf(findFirst(supplierParty, ['PartyName', 'Name'])) ||
+            'UnknownVendor';
+          const vendorVat = textOf(findFirst(supplierParty, ['PartyTaxScheme', 'CompanyID'])) || '';
+
+          const customerParty = findFirst(root, ['AccountingCustomerParty', 'Party']);
+          const buyer =
+            textOf(findFirst(customerParty, ['PartyLegalEntity', 'RegistrationName'])) ||
+            textOf(findFirst(customerParty, ['PartyName', 'Name'])) || '';
+
+          const iban = textOf(findFirst(root, ['PaymentMeans', 'PayeeFinancialAccount', 'ID'])) || '';
+
+          const monetary = findFirst(root, ['LegalMonetaryTotal']);
+          const netRaw = parseNum(textOf(findFirst(monetary, ['TaxExclusiveAmount'])) || textOf(findFirst(monetary, ['LineExtensionAmount'])));
+          const grossRaw = parseNum(textOf(findFirst(monetary, ['PayableAmount'])) || textOf(findFirst(monetary, ['TaxInclusiveAmount'])));
+          const vatEl = findFirst(root, ['TaxTotal', 'TaxAmount']);
+          const vatRaw = vatEl ? parseNum(textOf(vatEl)) : Math.max(0, grossRaw - netRaw);
+
+          const net = sign * Math.abs(netRaw);
+          const vat = sign * Math.abs(vatRaw);
+          const gross = sign * Math.abs(grossRaw);
+
+          const lineTag = rootTag === 'CreditNote' ? 'CreditNoteLine' : 'InvoiceLine';
+          const qtyTag = rootTag === 'CreditNote' ? 'CreditedQuantity' : 'InvoicedQuantity';
+          const lines = findAll(root, lineTag).map((ln, idx) => ({
+            idx: idx + 1,
+            desc: textOf(findFirst(ln, ['Item', 'Name'])) || textOf(findFirst(ln, ['Item', 'Description'])) || '-',
+            qty: textOf(findFirst(ln, [qtyTag])) || '1',
+            price: parseNum(textOf(findFirst(ln, ['Price', 'PriceAmount']))),
+            total: sign * Math.abs(parseNum(textOf(findFirst(ln, ['LineExtensionAmount']))))
+          }));
+
+          const dateInvalid = !isValidIsoDate(issueDate);
+          return {
+            format: sourceKind === 'ZUGFeRD' ? 'ZUGFeRD (UBL)' : 'XRechnung (UBL)',
+            isCredit,
+            date: issueDate,
+            dueDate,
+            vendor,
+            vendorVat,
+            buyer,
+            iban,
+            invNum,
+            currency,
+            net,
+            vat,
+            gross,
+            lines,
+            invalidFields: dateInvalid ? { date: true } : {},
+            status: (dateInvalid || invNum === 'NoInvNum') ? 'CHECK' : (isCredit ? 'CREDIT NOTE' : 'OK')
+          };
+        }
+
+        // 2. UN/CEFACT CII (CrossIndustryInvoice — ZUGFeRD / Factur-X / XRechnung CII)
+        if (rootTag === 'CrossIndustryInvoice') {
+          const exchDoc = findFirst(root, ['ExchangedDocument']);
+          const typeCode = textOf(findFirst(exchDoc, ['TypeCode']));
+          const isCredit = typeCode === '381';
+          const sign = isCredit ? -1 : 1;
+
+          const invNum = textOf(findFirst(exchDoc, ['ID'])) || 'NoInvNum';
+          const issueDate = normalizeDate(textOf(findFirst(exchDoc, ['IssueDateTime', 'DateTimeString'])));
+
+          const txn = findFirst(root, ['SupplyChainTradeTransaction']);
+          const agreement = findFirst(txn, ['ApplicableHeaderTradeAgreement']);
+          const settlement = findFirst(txn, ['ApplicableHeaderTradeSettlement']);
+
+          const vendor = textOf(findFirst(agreement, ['SellerTradeParty', 'Name'])) || 'UnknownVendor';
+          const vendorVat = textOf(findFirst(agreement, ['SellerTradeParty', 'SpecifiedTaxRegistration', 'ID'])) || '';
+          const buyer = textOf(findFirst(agreement, ['BuyerTradeParty', 'Name'])) || '';
+          const currency = textOf(findFirst(settlement, ['InvoiceCurrencyCode'])) || 'EUR';
+          const iban = textOf(findFirst(settlement, ['SpecifiedTradeSettlementPaymentMeans', 'PayeePartyCreditorFinancialAccount', 'IBANID'])) || '';
+          const dueDate = normalizeDate(textOf(findFirst(settlement, ['SpecifiedTradePaymentTerms', 'DueDateDateTime', 'DateTimeString'])));
+
+          const summary = findFirst(settlement, ['SpecifiedTradeSettlementHeaderMonetarySummation']);
+          const netRaw = parseNum(textOf(findFirst(summary, ['TaxBasisTotalAmount'])) || textOf(findFirst(summary, ['LineTotalAmount'])));
+          const vatRaw = parseNum(textOf(findFirst(summary, ['TaxTotalAmount'])));
+          const grossRaw = parseNum(textOf(findFirst(summary, ['GrandTotalAmount'])) || textOf(findFirst(summary, ['DuePayableAmount'])));
+
+          const net = sign * Math.abs(netRaw);
+          const vat = sign * Math.abs(vatRaw);
+          const gross = sign * Math.abs(grossRaw);
+
+          const lines = findAll(txn, 'IncludedSupplyChainTradeLineItem').map((ln, idx) => ({
+            idx: idx + 1,
+            desc: textOf(findFirst(ln, ['SpecifiedTradeProduct', 'Name'])) || '-',
+            qty: textOf(findFirst(ln, ['SpecifiedLineTradeDelivery', 'BilledQuantity'])) || '1',
+            price: parseNum(textOf(findFirst(ln, ['SpecifiedLineTradeAgreement', 'NetPriceProductTradePrice', 'ChargeAmount']))),
+            total: sign * Math.abs(parseNum(textOf(findFirst(ln, ['SpecifiedLineTradeSettlement', 'SpecifiedTradeSettlementLineMonetarySummation', 'LineTotalAmount']))))
+          }));
+
+          const dateInvalid = !isValidIsoDate(issueDate);
+          return {
+            format: sourceKind === 'ZUGFeRD' ? 'ZUGFeRD / Factur-X' : 'XRechnung (CII)',
+            isCredit,
+            date: issueDate,
+            dueDate,
+            vendor,
+            vendorVat,
+            buyer,
+            iban,
+            invNum,
+            currency,
+            net,
+            vat,
+            gross,
+            lines,
+            invalidFields: dateInvalid ? { date: true } : {},
+            status: (dateInvalid || invNum === 'NoInvNum') ? 'CHECK' : (isCredit ? 'CREDIT NOTE' : 'OK')
+          };
+        }
+
+        return { error: 'UNSUPPORTED XML' };
+      }
+
+      async function processFile(file) {
+        const lower = file.name.toLowerCase();
+        const ext = lower.endsWith('.xml') ? '.xml' : (lower.endsWith('.pdf') ? '.pdf' : '');
+        const buffer = await file.arrayBuffer();
+
+        if (ext === '.xml') {
+          const xmlStr = new TextDecoder('utf-8').decode(buffer);
+          const parsed = parseEN16931Xml(xmlStr, 'XML');
+          if (parsed.error) {
+            return makeFallbackRecord(file, ext, parsed.error, 'XML');
+          }
+          return { id: nextId++, file, ext, ...parsed, invalidFields: parsed.invalidFields || {} };
+        }
+
+        if (ext === '.pdf') {
+          if (typeof pdfjsLib === 'undefined') {
+            alert('Offline vendor/pdf.min.js missing.');
+            return null;
+          }
+          try {
+            const pdf = await pdfjsLib.getDocument({ data: buffer.slice(0) }).promise;
+            const attachments = await pdf.getAttachments();
+            let foundXmlAttachment = false;
+            if (attachments) {
+              const entries = attachments instanceof Map ? Array.from(attachments.entries()) : Object.entries(attachments);
+              for (const [attName, attObj] of entries) {
+                const an = attName.toLowerCase();
+                if (an.endsWith('.xml') && (an.includes('factur-x') || an.includes('zugferd') || an.includes('xrechnung') || an.includes('invoice'))) {
+                  foundXmlAttachment = true;
+                  const xmlStr = new TextDecoder('utf-8').decode(attObj.content);
+                  const parsed = parseEN16931Xml(xmlStr, 'ZUGFeRD');
+                  if (!parsed.error) {
+                    return { id: nextId++, file, ext, ...parsed, invalidFields: parsed.invalidFields || {} };
+                  }
+                }
+              }
+            }
+            if (foundXmlAttachment) {
+              return makeFallbackRecord(file, ext, 'INVALID EMBEDDED XML', 'PDF (Bad Embedded XML)');
+            }
+            return makeFallbackRecord(file, ext, 'NO XML IN PDF', 'PDF (Kein XML)');
+          } catch (e) {
+            const isEnc = e && (e.name === 'PasswordException' || /password/i.test(String(e)));
+            return makeFallbackRecord(file, ext, isEnc ? 'ENCRYPTED PDF' : 'CORRUPT PDF', 'PDF');
+          }
+        }
+        return null;
+      }
+
+      function makeFallbackRecord(file, ext, status, format) {
+        return {
+          id: nextId++,
+          file,
+          ext,
+          format,
+          baseError: status,
+          invalidFields: {},
+          isCredit: false,
+          date: 'UnknownDate',
+          dueDate: '',
+          vendor: file.name.replace(/\.[^.]+$/, ''),
+          vendorVat: '',
+          buyer: '',
+          iban: '',
+          invNum: 'NoInvNum',
+          currency: 'EUR',
+          net: 0,
+          vat: 0,
+          gross: 0,
+          lines: [],
+          status
+        };
+      }
+
+      function sanitizePart(str) {
+        return String(str || '')
+          .replace(/[<>:"/\\|?*\x00-\x1F]/g, '')
+          .replace(/\s+/g, '_')
+          .replace(/_+/g, '_')
+          .replace(/^_|_$/g, '')
+          .slice(0, 60) || 'Unknown';
+      }
+
+      function computeDuplicatesAndFilenames() {
+        const invMap = new Map();
+        const dateAmtMap = new Map();
+
+        records.forEach(r => {
+          r.dupFlags = [];
+          r.isDupSecondary = false;
+          const invKey = (r.invNum || '').trim().toLowerCase();
+          if (invKey && invKey !== 'noinvnum') {
+            if (!invMap.has(invKey)) invMap.set(invKey, []);
+            invMap.get(invKey).push(r);
+          }
+          if (r.date && r.date !== 'UnknownDate' && Math.abs(r.gross) > 0) {
+            const daKey = `${r.date}|${r.currency}|${r.gross.toFixed(2)}`;
+            if (!dateAmtMap.has(daKey)) dateAmtMap.set(daKey, []);
+            dateAmtMap.get(daKey).push(r);
+          }
+        });
+
+        let dupGroupCount = 0;
+        const primaryInvOwners = new Set();
+        invMap.forEach(list => {
+          if (list.length > 1) {
+            primaryInvOwners.add(list[0].id);
+            dupGroupCount++;
+            list.forEach((r, idx) => {
+              r.dupFlags.push('DUP INV#');
+              if (idx > 0) r.isDupSecondary = true;
+            });
+          }
+        });
+        dateAmtMap.forEach(list => {
+          if (list.length > 1) {
+            const allAlreadySameInv = list.every(r => r.dupFlags.includes('DUP INV#'));
+            if (!allAlreadySameInv) dupGroupCount++;
+            list.forEach((r, idx) => {
+              if (!r.dupFlags.includes('DUP DATE+AMT')) r.dupFlags.push('DUP DATE+AMT');
+              if (idx > 0 && !primaryInvOwners.has(r.id)) {
+                r.isDupSecondary = true;
+              }
+            });
+          }
+        });
+
+        // Global collision-free final filenames (Zip Slip proof)
+        const pattern = document.getElementById('patternInput').value || '{date}_{vendor}_{gross}_{inv}';
+        const used = new Set();
+        records.forEach(r => {
+          const rawBase = pattern
+            .replace(/\{date\}/g, () => sanitizePart(r.date))
+            .replace(/\{vendor\}/g, () => sanitizePart(r.vendor))
+            .replace(/\{gross\}/g, () => r.gross.toFixed(2))
+            .replace(/\{net\}/g, () => r.net.toFixed(2))
+            .replace(/\{inv\}/g, () => sanitizePart(r.invNum));
+          const base = rawBase
+            .replace(/\.\.+/g, '')
+            .replace(/[<>:"/\\|?*\x00-\x1F]/g, '_')
+            .replace(/^[_.\s]+|[_.\s]+$/g, '')
+            .slice(0, 120) || 'Invoice';
+          let candidate = `${base}${r.ext}`;
+          let n = 2;
+          while (used.has(candidate.toLowerCase())) {
+            candidate = `${base}_${n}${r.ext}`;
+            n++;
+          }
+          used.add(candidate.toLowerCase());
+          r.finalFilename = candidate;
+        });
+
+        return dupGroupCount;
+      }
+
+      function formatCurrencyTotals(sumMap) {
+        const entries = Object.entries(sumMap).filter(([, v]) => Math.abs(v) > 0.0001);
+        if (entries.length === 0) return lang === 'de' ? '€0,00' : '€0.00';
+        return entries.map(([cur, val], idx) => {
+          const sym = CURRENCY_SYM[cur] || (cur + ' ');
+          const absStr = Math.abs(val).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', {
+            minimumFractionDigits: 2, maximumFractionDigits: 2
+          });
+          if (idx === 0) return (val < 0 ? '-' : '') + sym + absStr;
+          return (val < 0 ? ' - ' : ' + ') + sym + absStr;
+        }).join('');
+      }
+
+      function render() {
+        const dupGroups = computeDuplicatesAndFilenames();
+        const tbody = document.getElementById('tbody');
+        tbody.textContent = '';
+
+        let xmlCnt = 0, zugCnt = 0, pdfCnt = 0, dupRowCnt = 0;
+        const netTotals = {}, vatTotals = {}, grossTotals = {}, uniqueGrossTotals = {};
+
+        records.forEach(r => {
+          if (r.format.startsWith('XRechnung') || r.ext === '.xml') xmlCnt++;
+          else if (!r.baseError && r.format.startsWith('ZUGFeRD')) zugCnt++;
+          else pdfCnt++;
+
+          const isDup = r.dupFlags.length > 0;
+          if (isDup) dupRowCnt++;
+
+          const c = r.currency || 'EUR';
+          netTotals[c] = (netTotals[c] || 0) + r.net;
+          vatTotals[c] = (vatTotals[c] || 0) + r.vat;
+          grossTotals[c] = (grossTotals[c] || 0) + r.gross;
+          if (!r.isDupSecondary) {
+            uniqueGrossTotals[c] = (uniqueGrossTotals[c] || 0) + r.gross;
+          }
+
+          const tr = document.createElement('tr');
+          if (isDup) tr.className = 'row-dup';
+          else if (r.status !== 'OK' && r.status !== 'CREDIT NOTE') tr.className = 'row-check';
+
+          // Status cell
+          const tdStatus = document.createElement('td');
+          const pill = document.createElement('span');
+          if (isDup) {
+            pill.className = 'pill pill-dup';
+            pill.textContent = r.dupFlags.join(' + ');
+          } else if (r.status === 'OK') {
+            pill.className = 'pill pill-ok';
+            pill.textContent = 'OK';
+          } else if (r.status === 'CREDIT NOTE') {
+            pill.className = 'pill pill-credit';
+            pill.textContent = 'CREDIT NOTE';
+          } else {
+            pill.className = 'pill pill-check';
+            pill.textContent = r.status;
+          }
+          tdStatus.appendChild(pill);
+          tr.appendChild(tdStatus);
+
+          // Format cell
+          const tdFmt = document.createElement('td');
+          const fmtPill = document.createElement('span');
+          fmtPill.className = 'pill pill-fmt';
+          fmtPill.textContent = r.format;
+          tdFmt.appendChild(fmtPill);
+          tr.appendChild(tdFmt);
+
+          // Editable fields
+          tr.appendChild(makeEditCell(r, 'date', r.rawEdits?.date ?? r.date, ''));
+          tr.appendChild(makeEditCell(r, 'vendor', r.vendor, 'vendor-col'));
+          tr.appendChild(makeEditCell(r, 'invNum', r.invNum, 'inv-col'));
+          tr.appendChild(makeEditCell(r, 'net', r.rawEdits?.net ?? r.net.toFixed(2), 'num-col', true));
+          tr.appendChild(makeEditCell(r, 'vat', r.rawEdits?.vat ?? r.vat.toFixed(2), 'num-col', true));
+          tr.appendChild(makeEditCell(r, 'gross', r.rawEdits?.gross ?? r.gross.toFixed(2), 'num-col', true));
+
+          // Final filename
+          const tdFn = document.createElement('td');
+          tdFn.className = 'mono fn-col';
+          tdFn.textContent = r.finalFilename;
+          tr.appendChild(tdFn);
+
+          // Actions
+          const tdAct = document.createElement('td');
+          tdAct.style.whiteSpace = 'nowrap';
+          const btnView = document.createElement('button');
+          btnView.type = 'button';
+          btnView.className = 'action-btn';
+          btnView.textContent = I18N[lang].btnView;
+          btnView.addEventListener('click', () => openPreview(r));
+          tdAct.appendChild(btnView);
+
+          const btnDel = document.createElement('button');
+          btnDel.type = 'button';
+          btnDel.className = 'action-btn del';
+          btnDel.textContent = I18N[lang].btnDel;
+          btnDel.addEventListener('click', () => {
+            records = records.filter(item => item.id !== r.id);
+            render();
+          });
+          tdAct.appendChild(btnDel);
+          tr.appendChild(tdAct);
+
+          tbody.appendChild(tr);
+        });
+
+        document.getElementById('statCount').textContent = String(records.length);
+        document.getElementById('statFmtBreakdown').textContent = `${xmlCnt} XML · ${zugCnt} ZUGFeRD · ${pdfCnt} PDF`;
+        document.getElementById('statDupsVal').textContent = String(dupRowCnt);
+        document.getElementById('statDupsSub').textContent = `${dupGroups} ${I18N[lang].groups}`;
+        document.getElementById('statNetVal').textContent = formatCurrencyTotals(netTotals);
+        document.getElementById('statVatSub').textContent = I18N[lang].vatPrefix + formatCurrencyTotals(vatTotals);
+        document.getElementById('statGrossVal').textContent = formatCurrencyTotals(grossTotals);
+        document.getElementById('statUniqueSub').textContent = I18N[lang].uniquePrefix + formatCurrencyTotals(uniqueGrossTotals);
+
+        const hasRows = records.length > 0;
+        ['btnCsv', 'btnDatev', 'btnZip', 'btnClear'].forEach(id => {
+          document.getElementById(id).disabled = !hasRows;
+        });
+      }
+
+      function makeEditCell(rec, field, val, extraClass, isNum = false) {
+        const td = document.createElement('td');
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        const isInv = rec.invalidFields && rec.invalidFields[field];
+        inp.className = `inline-edit ${extraClass}${isInv ? ' invalid' : ''}`;
+        inp.value = val;
+        inp.addEventListener('change', () => {
+          if (!rec.invalidFields) rec.invalidFields = {};
+          if (!rec.rawEdits) rec.rawEdits = {};
+          if (isNum) {
+            const parsed = parseNumStrict(inp.value);
+            if (parsed.ok) {
+              rec[field] = parsed.val;
+              rec.invalidFields[field] = false;
+              delete rec.rawEdits[field];
+            } else {
+              rec.invalidFields[field] = true;
+              rec.rawEdits[field] = inp.value;
+            }
+          } else if (field === 'date') {
+            const norm = normalizeDate(inp.value);
+            if (isValidIsoDate(norm)) {
+              rec.date = norm;
+              rec.invalidFields.date = false;
+              delete rec.rawEdits.date;
+            } else {
+              rec.date = inp.value.trim();
+              rec.invalidFields.date = true;
+              rec.rawEdits.date = inp.value;
+            }
+          } else {
+            rec[field] = inp.value.trim();
+          }
+          recomputeStatus(rec);
+          render();
+        });
+        td.appendChild(inp);
+        return td;
+      }
+
+      function openPreview(r) {
+        document.getElementById('modalTitle').textContent = `${r.format} — ${r.invNum}`;
+        const meta = document.getElementById('modalMeta');
+        meta.textContent = '';
+
+        const boxes = [
+          { h: lang === 'de' ? 'Lieferant (Seller)' : 'Vendor (Seller)', lines: [r.vendor, r.vendorVat ? `USt-IdNr: ${r.vendorVat}` : '', r.iban ? `IBAN: ${r.iban}` : ''] },
+          { h: lang === 'de' ? 'Kunde (Buyer)' : 'Customer (Buyer)', lines: [r.buyer || '-', `${lang === 'de' ? 'Datum' : 'Date'}: ${r.date}`, (r.dueDate && r.dueDate !== 'UnknownDate') ? `${lang === 'de' ? 'Fällig' : 'Due'}: ${r.dueDate}` : ''] },
+          { h: lang === 'de' ? 'Beträge' : 'Totals', lines: [`Netto: ${r.net.toFixed(2)} ${r.currency}`, `MwSt: ${r.vat.toFixed(2)} ${r.currency}`, `Brutto: ${r.gross.toFixed(2)} ${r.currency}`] }
+        ];
+
+        boxes.forEach(b => {
+          const div = document.createElement('div');
+          div.className = 'info-box';
+          const h4 = document.createElement('h4');
+          h4.textContent = b.h;
+          div.appendChild(h4);
+          b.lines.filter(Boolean).forEach(line => {
+            const p = document.createElement('div');
+            p.textContent = line;
+            div.appendChild(p);
+          });
+          meta.appendChild(div);
+        });
+
+        const linesBody = document.getElementById('modalLines');
+        linesBody.textContent = '';
+        if (!r.lines || r.lines.length === 0) {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 5;
+          td.style.color = '#94a3b8';
+          td.textContent = lang === 'de' ? 'Keine strukturierten Positionen gefunden.' : 'No structured line items found.';
+          tr.appendChild(td);
+          linesBody.appendChild(tr);
+        } else {
+          r.lines.forEach(ln => {
+            const tr = document.createElement('tr');
+            [String(ln.idx), ln.desc, String(ln.qty), ln.price.toFixed(2), ln.total.toFixed(2)].forEach(txt => {
+              const td = document.createElement('td');
+              td.textContent = txt;
+              tr.appendChild(td);
+            });
+            linesBody.appendChild(tr);
+          });
+        }
+
+        document.getElementById('previewModal').classList.add('open');
+      }
+
+      document.getElementById('btnCloseModal').addEventListener('click', () => {
+        document.getElementById('previewModal').classList.remove('open');
+      });
+      document.getElementById('previewModal').addEventListener('click', e => {
+        if (e.target.id === 'previewModal') e.target.classList.remove('open');
+      });
+
+      function csvSafeCell(val, isNumeric = false) {
+        let s = String(val === null || val === undefined ? '' : val);
+        if (!isNumeric && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
+        return '"' + s.replace(/"/g, '""') + '"';
+      }
+
+      function getExportRows() {
+        const excl = document.getElementById('excludeDups').checked;
+        return excl ? records.filter(r => !r.isDupSecondary) : records;
+      }
+
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      document.getElementById('btnCsv').addEventListener('click', () => {
+        const delim = document.getElementById('csvDelim').value;
+        const rows = getExportRows();
+        const header = ['Status', 'Format', 'Date', 'Vendor', 'Invoice_Number', 'Net', 'VAT', 'Gross', 'Currency', 'IBAN', 'Final_Filename'];
+        const lines = [header.map(csvSafeCell).join(delim)];
+        rows.forEach(r => {
+          const st = r.dupFlags.length ? r.dupFlags.join(' + ') : r.status;
+          const fmtNum = n => delim === ';' ? n.toFixed(2).replace('.', ',') : n.toFixed(2);
+          lines.push([
+            csvSafeCell(st), csvSafeCell(r.format), csvSafeCell(r.date), csvSafeCell(r.vendor), csvSafeCell(r.invNum),
+            csvSafeCell(fmtNum(r.net), true), csvSafeCell(fmtNum(r.vat), true), csvSafeCell(fmtNum(r.gross), true),
+            csvSafeCell(r.currency), csvSafeCell(r.iban), csvSafeCell(r.finalFilename)
+          ].join(delim));
+        });
+        const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+        downloadBlob(blob, `InvoiceVault_EU_Summary_${localDateStamp()}.csv`);
+      });
+
+      const FREE_LIMIT = 3;
+      let lastAttemptedTotal = 0;
+
+      function openProModal(reasonDe, reasonEn) {
+        document.getElementById('proModalTitle').textContent = lang === 'de'
+          ? 'InvoiceVault EU Pro — Offline-Vollversion (€24 einmalig)'
+          : 'InvoiceVault EU Pro — Standalone Offline Edition (€24 one-time)';
+        document.getElementById('proModalDesc').textContent = lang === 'de' ? reasonDe : reasonEn;
+        document.getElementById('proModal').classList.add('open');
+      }
+
+      document.getElementById('btnCloseProModal').addEventListener('click', () => {
+        document.getElementById('proModal').classList.remove('open');
+      });
+      document.getElementById('btnCancelPro').addEventListener('click', () => {
+        document.getElementById('proModal').classList.remove('open');
+      });
+      document.getElementById('proModal').addEventListener('click', e => {
+        if (e.target.id === 'proModal') e.target.classList.remove('open');
+      });
+
+      function updateProBanner(skippedCount) {
+        const banner = document.getElementById('proLimitBanner');
+        if (skippedCount > 0) {
+          const totalTried = records.length + skippedCount;
+          lastAttemptedTotal = totalTried;
+          document.getElementById('proBannerTitle').textContent = lang === 'de'
+            ? `${records.length} von ${totalTried} Dateien kostenlos verarbeitet (Free-Limit: ${FREE_LIMIT} Belege)`
+            : `${records.length} of ${totalTried} files processed for free (Free limit: ${FREE_LIMIT} invoices)`;
+          document.getElementById('proBannerSub').textContent = lang === 'de'
+            ? `Für alle ${totalTried} Belege auf einmal + DATEV-Vorlage CSV + bytegenau umbenanntes ZIP (100 % offline, kein Abo):`
+            : `Process all ${totalTried} invoices at once + DATEV CSV + byte-exact renamed ZIP (100% offline, no subscription):`;
+          banner.classList.add('show');
+        } else {
+          banner.classList.remove('show');
+        }
+      }
+
+      document.getElementById('btnDatev').addEventListener('click', () => {
+        openProModal(
+          'Der DATEV-Vorlage CSV-Export (Soll/Haben, Belegdatum TTMM & automatischer Fehlerfilter) ist Teil von InvoiceVault EU Pro. Die Excel/EÜR-CSV oben bleibt für bis zu 3 Belege komplett kostenlos.',
+          'DATEV-Ready CSV export (Debit/Credit S/H, DDMM date & automatic error filtering) is included in InvoiceVault EU Pro. Standard Excel/EÜR CSV above remains 100% free for up to 3 files.'
+        );
+      });
+
+      document.getElementById('btnZip').addEventListener('click', () => {
+        openProModal(
+          'Das bytegenaue Massen-Umbenennen als ZIP-Archiv ist Teil von InvoiceVault EU Pro (einmalig €24, lokal auf Windows & Mac ohne Cloud).',
+          'Byte-exact batch renaming into a collision-free ZIP archive is included in InvoiceVault EU Pro (€24 one-time, 100% local on Windows & Mac).'
+        );
+      });
+
+      document.getElementById('btnClear').addEventListener('click', () => {
+        records = [];
+        updateProBanner(0);
+        render();
+      });
+
+      document.getElementById('patternInput').addEventListener('input', render);
+
+      async function handleFiles(fileList) {
+        const incoming = Array.from(fileList);
+        const slotsLeft = Math.max(0, FREE_LIMIT - records.length);
+        const toProcess = incoming.slice(0, slotsLeft);
+        const skipped = incoming.length - toProcess.length;
+        for (const file of toProcess) {
+          const rec = await processFile(file);
+          if (rec) records.push(rec);
+        }
+        render();
+        updateProBanner(skipped);
+      }
+
+      // 1-Click Built-in Synthetic Demo E-Invoices (100% local, zero fetch!)
+      const DEMO_UBL_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+  xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+  xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <cbc:ID>RE-2027-1001</cbc:ID>
+  <cbc:IssueDate>2027-01-05</cbc:IssueDate>
+  <cbc:DueDate>2027-01-19</cbc:DueDate>
+  <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>
+  <cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>
+  <cac:AccountingSupplierParty><cac:Party>
+    <cac:PartyLegalEntity><cbc:RegistrationName>Musterbau Technik GmbH</cbc:RegistrationName></cac:PartyLegalEntity>
+    <cac:PartyTaxScheme><cbc:CompanyID>DE298451209</cbc:CompanyID></cac:PartyTaxScheme>
+  </cac:Party></cac:AccountingSupplierParty>
+  <cac:AccountingCustomerParty><cac:Party>
+    <cac:PartyLegalEntity><cbc:RegistrationName>Beispiel Studio UG</cbc:RegistrationName></cac:PartyLegalEntity>
+  </cac:Party></cac:AccountingCustomerParty>
+  <cac:PaymentMeans><cac:PayeeFinancialAccount><cbc:ID>DE89370400440532013000</cbc:ID></cac:PayeeFinancialAccount></cac:PaymentMeans>
+  <cac:TaxTotal><cbc:TaxAmount currencyID="EUR">190.00</cbc:TaxAmount></cac:TaxTotal>
+  <cac:LegalMonetaryTotal>
+    <cbc:TaxExclusiveAmount currencyID="EUR">1000.00</cbc:TaxExclusiveAmount>
+    <cbc:TaxInclusiveAmount currencyID="EUR">1190.00</cbc:TaxInclusiveAmount>
+    <cbc:PayableAmount currencyID="EUR">1190.00</cbc:PayableAmount>
+  </cac:LegalMonetaryTotal>
+  <cac:InvoiceLine>
+    <cbc:ID>1</cbc:ID><cbc:InvoicedQuantity>10</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="EUR">850.00</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>IT-Beratung &amp; Einrichtung E-Rechnung</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="EUR">85.00</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>2</cbc:ID><cbc:InvoicedQuantity>1</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="EUR">150.00</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Monatspauschale Wartung (01/2027)</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="EUR">150.00</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+</Invoice>`;
+
+      const DEMO_CII_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"
+  xmlns:ram="urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100"
+  xmlns:udt="urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100">
+  <rsm:ExchangedDocument>
+    <ram:ID>XR-2027-4402</ram:ID>
+    <ram:TypeCode>380</ram:TypeCode>
+    <ram:IssueDateTime><udt:DateTimeString format="102">20270108</udt:DateTimeString></ram:IssueDateTime>
+  </rsm:ExchangedDocument>
+  <rsm:SupplyChainTradeTransaction>
+    <ram:IncludedSupplyChainTradeLineItem>
+      <ram:AssociatedDocumentLineDocument><ram:LineID>1</ram:LineID></ram:AssociatedDocumentLineDocument>
+      <ram:SpecifiedTradeProduct><ram:Name>Cloud-Server &amp; Backup Paket (Q1/2027)</ram:Name></ram:SpecifiedTradeProduct>
+      <ram:SpecifiedLineTradeAgreement><ram:NetPriceProductTradePrice><ram:ChargeAmount>420.00</ram:ChargeAmount></ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement>
+      <ram:SpecifiedLineTradeDelivery><ram:BilledQuantity>1</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>
+      <ram:SpecifiedLineTradeSettlement><ram:SpecifiedTradeSettlementLineMonetarySummation><ram:LineTotalAmount>420.00</ram:LineTotalAmount></ram:SpecifiedTradeSettlementLineMonetarySummation></ram:SpecifiedLineTradeSettlement>
+    </ram:IncludedSupplyChainTradeLineItem>
+    <ram:ApplicableHeaderTradeAgreement>
+      <ram:SellerTradeParty>
+        <ram:Name>Nordlicht Hosting GmbH</ram:Name>
+        <ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">DE314159265</ram:ID></ram:SpecifiedTaxRegistration>
+      </ram:SellerTradeParty>
+      <ram:BuyerTradeParty><ram:Name>Beispiel Studio UG</ram:Name></ram:BuyerTradeParty>
+    </ram:ApplicableHeaderTradeAgreement>
+    <ram:ApplicableHeaderTradeSettlement>
+      <ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>
+      <ram:SpecifiedTradeSettlementPaymentMeans><ram:PayeePartyCreditorFinancialAccount><ram:IBANID>DE44500105175407324931</ram:IBANID></ram:PayeePartyCreditorFinancialAccount></ram:SpecifiedTradeSettlementPaymentMeans>
+      <ram:SpecifiedTradePaymentTerms><ram:DueDateDateTime><udt:DateTimeString format="102">20270122</udt:DateTimeString></ram:DueDateDateTime></ram:SpecifiedTradePaymentTerms>
+      <ram:SpecifiedTradeSettlementHeaderMonetarySummation>
+        <ram:TaxBasisTotalAmount>420.00</ram:TaxBasisTotalAmount>
+        <ram:TaxTotalAmount>79.80</ram:TaxTotalAmount>
+        <ram:GrandTotalAmount>499.80</ram:GrandTotalAmount>
+      </ram:SpecifiedTradeSettlementHeaderMonetarySummation>
+    </ram:ApplicableHeaderTradeSettlement>
+  </rsm:SupplyChainTradeTransaction>
+</rsm:CrossIndustryInvoice>`;
+
+      document.getElementById('btnLoadDemo').addEventListener('click', async e => {
+        e.stopPropagation();
+        records = [];
+        updateProBanner(0);
+        const f1 = new File([DEMO_UBL_XML], 'Demo_XRechnung_UBL_2027.xml', { type: 'application/xml' });
+        const f2 = new File([DEMO_CII_XML], 'Demo_XRechnung_CII_2027.xml', { type: 'application/xml' });
+        await handleFiles([f1, f2]);
+      });
+
+      const dropzone = document.getElementById('dropzone');
+      const fileInput = document.getElementById('fileInput');
+      dropzone.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', async () => {
+        if (fileInput.files.length) await handleFiles(fileInput.files);
+        fileInput.value = '';
+      });
+      dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+      dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+      dropzone.addEventListener('drop', async e => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+        if (e.dataTransfer.files.length) await handleFiles(e.dataTransfer.files);
+      });
+
+      // Expose parser for automated QA testing
+      window.__InvoiceVaultEU = { parseEN16931Xml, getRecords: () => records };
+    })();
+  </script>
+</body>
+</html>
